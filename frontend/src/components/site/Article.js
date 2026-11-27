@@ -1,7 +1,8 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Newspaper } from 'lucide-react'
 import { useSite } from './ctx'
+import { enhanceMedia } from '@/lib/site/mediaPlayer'
 
 function formatDate(iso) {
   if (!iso) return ''
@@ -53,7 +54,16 @@ export default function Article() {
   const isProductions = articleOrigin === 'productions'
   const backLabel = isProductions ? 'Terug naar eerder te beleven' : 'Terug naar nieuws'
   const goBack = () => navigate(articleOrigin, isProductions ? undefined : 'nieuws')
-  const t = THEMES[articleOrigin === 'xmas' ? 'xmas' : 'show']
+  const themeKey = articleOrigin === 'xmas' ? 'xmas' : 'show'
+  const t = THEMES[themeKey]
+  const bodyRef = useRef(null)
+
+  // Replace the browser's default video/audio controls in the article body by
+  // our own players in the theme of the world (Sinterklaas / Kerst).
+  useEffect(() => {
+    if (!article || !bodyRef.current) return
+    return enhanceMedia(bodyRef.current, themeKey)
+  }, [article, themeKey])
 
   useEffect(() => {
     if (!articleId) return
@@ -116,6 +126,7 @@ export default function Article() {
               <span className={`text-xs uppercase tracking-[0.2em] ${t.caption}`}>{formatDate(article.published_at)}</span>
               <h1 className={`mt-2 font-display text-4xl leading-tight ${t.title} md:text-5xl`}>{article.title}</h1>
               <div
+                ref={bodyRef}
                 className={`clara-body mt-8 space-y-4 text-lg leading-relaxed ${t.body}`}
                 dangerouslySetInnerHTML={{ __html: cleanBody(article.body) }}
               />
