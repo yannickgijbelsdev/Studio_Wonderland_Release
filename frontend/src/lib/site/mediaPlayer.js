@@ -105,9 +105,33 @@ function enhanceOne(media, theme) {
   let bigPlay = null
 
   if (isVideo) {
-    media.className = `${media.className} block h-auto max-h-[80vh] w-full object-contain`
-    media.style.maxWidth = '100%'
-    media.style.width = '100%'
+    // The frame takes the video's own aspect ratio (portrait or landscape) and is
+    // never taller than 80% of the screen; the video fills that frame exactly.
+    media.removeAttribute('width')
+    media.removeAttribute('height')
+    media.removeAttribute('style')
+    media.className = 'absolute inset-0 block h-full w-full object-contain'
+    wrap.classList.add('mx-auto')
+    const applySize = () => {
+      if (document.fullscreenElement === wrap) {
+        wrap.style.width = '100%'
+        wrap.style.height = '100%'
+        wrap.style.aspectRatio = 'auto'
+        wrap.style.borderRadius = '0'
+        return
+      }
+      const vw = media.videoWidth || 16
+      const vh = media.videoHeight || 9
+      const ratio = vw / vh
+      wrap.style.height = ''
+      wrap.style.borderRadius = ''
+      wrap.style.aspectRatio = `${vw} / ${vh}`
+      wrap.style.width = `min(100%, calc(80vh * ${ratio.toFixed(4)}))`
+    }
+    applySize()
+    wrap.__swApplySize = applySize
+    media.addEventListener('loadedmetadata', applySize)
+    document.addEventListener('fullscreenchange', applySize)
     // big centre play button
     bigPlay = el('button', `absolute left-1/2 top-1/2 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full shadow-[0_8px_30px_rgba(0,0,0,0.45)] transition-all duration-300 hover:scale-105 md:h-20 md:w-20 ${t.accent}`, ICONS.play)
     bigPlay.type = 'button'
@@ -208,7 +232,10 @@ function enhanceOne(media, theme) {
   }
 
   sync(); syncPlay(); syncVol()
-  return () => { try { media.pause() } catch {} }
+  return () => {
+    try { media.pause() } catch {}
+    if (isVideo) document.removeEventListener('fullscreenchange', wrap.__swApplySize)
+  }
 }
 
 /** Enhance all <video>/<audio> inside root. Returns a cleanup function. */
