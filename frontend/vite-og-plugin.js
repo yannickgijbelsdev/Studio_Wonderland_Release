@@ -28,6 +28,7 @@ const STATIC_PATHS = [
   { path: '/over-ons', priority: '0.5', changefreq: 'monthly' },
   { path: '/contact', priority: '0.7', changefreq: 'monthly' },
   { path: '/applausmeter', priority: '0.4', changefreq: 'monthly' },
+  { path: '/parkeren', priority: '0.6', changefreq: 'monthly' },
   { path: '/privacybeleid', priority: '0.2', changefreq: 'yearly' },
   { path: '/cookiebeleid', priority: '0.2', changefreq: 'yearly' },
 ]

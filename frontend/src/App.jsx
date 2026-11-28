@@ -18,6 +18,7 @@ import Legal from '@/components/site/Legal'
 import CookieConsent from '@/components/site/CookieConsent'
 // import NewsletterPopup from '@/components/site/NewsletterPopup' // tijdelijk uitgeschakeld
 import AnnouncementPopup from '@/components/site/AnnouncementPopup'
+import ParkingPage from '@/components/site/ParkingPage'
 
 const WORLD_CLASS = {
   home: 'bg-wonder-bg text-wonder-ink',
@@ -42,6 +43,7 @@ const ROUTE_TITLES = {
   about: 'Over ons',
   contact: 'Contact',
   applausmeter: 'Applausmeter',
+  parking: 'Parkeren',
   privacy: 'Privacybeleid',
   cookies: 'Cookiebeleid',
   article: 'Nieuws',
@@ -121,7 +123,7 @@ function App() {
 
   const worldClass = route === 'article'
     ? (articleOrigin === 'xmas' ? WORLD_CLASS.xmas : articleOrigin === 'productions' ? WORLD_CLASS.home : WORLD_CLASS.show)
-    : (WORLD_CLASS[route] || WORLD_CLASS.home)
+    : route === 'parking' ? WORLD_CLASS.show : (WORLD_CLASS[route] || WORLD_CLASS.home)
 
   return (
     <SiteContext.Provider value={{ route, navigate, articleId, articleOrigin, openArticle }}>
@@ -136,6 +138,7 @@ function App() {
           {route === 'about' && <About />}
           {route === 'contact' && <Contact />}
           {route === 'applausmeter' && <Applausmeter />}
+          {route === 'parking' && <ParkingPage />}
           {route === 'article' && <Article />}
           {route === 'privacy' && <Legal type="privacy" />}
           {route === 'cookies' && <Legal type="cookies" />}

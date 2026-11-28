@@ -41,6 +41,7 @@ const SECTION_LINKS = {
     { label: 'Verhaal', a: 'verhaal' },
     { label: 'Veelgestelde Vragen', a: 'faq' },
     { label: "Foto's", a: 'fotos' },
+    { label: 'Parkeren', r: 'parking' },
   ],
   xmas: [
     { label: 'Verhaal', a: 'verhaal' },
@@ -143,6 +144,7 @@ function WorldNav({ route }) {
   }, [])
 
   const go = (a) => { setOpen(false); navigate(route, a) }
+  const goLink = (l) => { setOpen(false); if (l.r) navigate(l.r); else navigate(route, l.a) }
   const goApplaus = () => { setOpen(false); navigate('applausmeter') }
   const home = () => { setOpen(false); navigate('home') }
   const toTop = () => { setOpen(false); navigate(route) }
@@ -162,8 +164,8 @@ function WorldNav({ route }) {
           <nav className="hidden items-center gap-6 lg:flex">
             {links.map((l) => (
               <button
-                key={l.a}
-                onClick={() => go(l.a)}
+                key={l.a || l.r}
+                onClick={() => goLink(l)}
                 data-cursor="hover"
                 className={`whitespace-nowrap text-sm font-medium tracking-wide transition-colors ${w.text} ${w.textHover}`}
               >
@@ -206,7 +208,7 @@ function WorldNav({ route }) {
         </div>
         <nav className="flex flex-1 flex-col justify-center gap-2 px-8">
           {links.map((l) => (
-            <button key={l.a} onClick={() => go(l.a)} className={`border-b ${w.divider} py-5 text-left font-display text-3xl ${w.active}`}>
+            <button key={l.a || l.r} onClick={() => goLink(l)} className={`border-b ${w.divider} py-5 text-left font-display text-3xl ${w.active}`}>
               {l.label}
             </button>
           ))}
@@ -300,7 +302,7 @@ function MainNav() {
 
 export default function Nav() {
   const { route, articleOrigin = 'show' } = useSite()
-  const worldRoute = route === 'article' ? articleOrigin : route
+  const worldRoute = route === 'article' ? articleOrigin : route === 'parking' ? 'show' : route
   if (worldRoute === 'show' || worldRoute === 'xmas') return <WorldNav route={worldRoute} />
   return <MainNav />
 }

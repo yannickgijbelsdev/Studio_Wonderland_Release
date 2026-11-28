@@ -13,6 +13,7 @@ export const ROUTE_TO_PATH = {
   about: '/over-ons',
   contact: '/contact',
   applausmeter: '/applausmeter',
+  parking: '/parkeren',
   privacy: '/privacybeleid',
   cookies: '/cookiebeleid',
 }
