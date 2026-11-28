@@ -1,6 +1,7 @@
 // Custom, on-brand players for <video> and <audio> elements that come from the
 // CMS article HTML. The native element stays (so the browser handles decoding,
 // sources, captions), only its default controls are replaced by our own bar.
+import { buildAudioCard } from './audioFx'
 
 const THEMES = {
   show: {
@@ -73,23 +74,6 @@ function buildControls(media, t, isVideo) {
 
   bar.append(play, time, track, vol)
 
-  // Audio: small animated sound wave (equalizer bars) in the theme colour.
-  let wave = null
-  if (!isVideo) {
-    wave = el('div', 'flex h-5 shrink-0 items-end gap-[3px]')
-    wave.setAttribute('aria-hidden', 'true')
-    const bars = [0.95, 0.7, 1.1, 0.8, 1.0]
-    bars.forEach((dur, i) => {
-      const b = el('span', `block h-full w-[3px] origin-bottom rounded-full ${t.fill}`)
-      b.dataset.dur = String(dur)
-      b.dataset.delay = String(i * -0.17)
-      b.style.transform = 'scaleY(0.25)'
-      b.style.opacity = '0.6'
-      wave.appendChild(b)
-    })
-    bar.insertBefore(wave, time)
-  }
-
   let full = null
   if (isVideo) {
     full = el('button', `shrink-0 transition-colors ${t.icon}`, ICONS.full)
@@ -98,7 +82,7 @@ function buildControls(media, t, isVideo) {
     full.setAttribute('data-cursor', 'hover')
     bar.append(full)
   }
-  return { bar, play, time, track, fill, knob, vol, full, wave }
+  return { bar, play, time, track, fill, knob, vol, full }
 }
 
 function enhanceOne(media, theme) {
@@ -120,6 +104,7 @@ function enhanceOne(media, theme) {
 
   const c = buildControls(media, t, isVideo)
   let bigPlay = null
+  let fxCard = null
 
   if (isVideo) {
     // The frame takes the video's own aspect ratio (portrait or landscape) and is
@@ -173,7 +158,9 @@ function enhanceOne(media, theme) {
     bigPlay.addEventListener('click', () => media.play())
   } else {
     media.style.display = 'none'
-    wrap.appendChild(c.bar)
+    // Feestelijke audiokaart (equalizer, mascotte, opborrelende nootjes/pepernoten)
+    fxCard = buildAudioCard(c, theme)
+    wrap.appendChild(fxCard.card)
   }
 
   const toggle = () => {
@@ -204,19 +191,7 @@ function enhanceOne(media, theme) {
       bigPlay.style.opacity = playing ? '0' : '1'
       bigPlay.style.pointerEvents = playing ? 'none' : 'auto'
     }
-    if (c.wave) {
-      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-      c.wave.querySelectorAll('span').forEach((b) => {
-        if (playing && !reduce) {
-          b.style.animation = `sw-eq ${b.dataset.dur}s ease-in-out ${b.dataset.delay}s infinite`
-          b.style.opacity = '1'
-        } else {
-          b.style.animation = 'none'
-          b.style.transform = playing ? 'scaleY(0.6)' : 'scaleY(0.25)'
-          b.style.opacity = playing ? '1' : '0.6'
-        }
-      })
-    }
+    if (fxCard) fxCard.setPlaying(playing)
   }
   const syncVol = () => {
     c.vol.innerHTML = media.muted ? ICONS.mute : ICONS.vol
@@ -264,6 +239,7 @@ function enhanceOne(media, theme) {
   sync(); syncPlay(); syncVol()
   return () => {
     try { media.pause() } catch {}
+    if (fxCard) fxCard.destroy()
     if (isVideo) document.removeEventListener('fullscreenchange', wrap.__swApplySize)
   }
 }
