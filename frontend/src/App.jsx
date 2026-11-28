@@ -16,7 +16,8 @@ import Applausmeter from '@/components/site/Applausmeter'
 import Article from '@/components/site/Article'
 import Legal from '@/components/site/Legal'
 import CookieConsent from '@/components/site/CookieConsent'
-import NewsletterPopup from '@/components/site/NewsletterPopup'
+// import NewsletterPopup from '@/components/site/NewsletterPopup' // tijdelijk uitgeschakeld
+import AnnouncementPopup from '@/components/site/AnnouncementPopup'
 
 const WORLD_CLASS = {
   home: 'bg-wonder-bg text-wonder-ink',
@@ -143,7 +144,8 @@ function App() {
       </div>
 
       <CookieConsent />
-      {route === 'show' && <NewsletterPopup />}
+      {/* Nieuwsbrief-popup tijdelijk uitgeschakeld — zet terug door NewsletterPopup hier weer te tonen. */}
+      {route === 'show' && <AnnouncementPopup />}
 
       <Toaster position="top-center" theme="light" />
     </SiteContext.Provider>
