@@ -73,6 +73,23 @@ function buildControls(media, t, isVideo) {
 
   bar.append(play, time, track, vol)
 
+  // Audio: small animated sound wave (equalizer bars) in the theme colour.
+  let wave = null
+  if (!isVideo) {
+    wave = el('div', 'flex h-5 shrink-0 items-end gap-[3px]')
+    wave.setAttribute('aria-hidden', 'true')
+    const bars = [0.95, 0.7, 1.1, 0.8, 1.0]
+    bars.forEach((dur, i) => {
+      const b = el('span', `block h-full w-[3px] origin-bottom rounded-full ${t.fill}`)
+      b.dataset.dur = String(dur)
+      b.dataset.delay = String(i * -0.17)
+      b.style.transform = 'scaleY(0.25)'
+      b.style.opacity = '0.6'
+      wave.appendChild(b)
+    })
+    bar.insertBefore(wave, time)
+  }
+
   let full = null
   if (isVideo) {
     full = el('button', `shrink-0 transition-colors ${t.icon}`, ICONS.full)
@@ -81,7 +98,7 @@ function buildControls(media, t, isVideo) {
     full.setAttribute('data-cursor', 'hover')
     bar.append(full)
   }
-  return { bar, play, time, track, fill, knob, vol, full }
+  return { bar, play, time, track, fill, knob, vol, full, wave }
 }
 
 function enhanceOne(media, theme) {
@@ -186,6 +203,19 @@ function enhanceOne(media, theme) {
     if (bigPlay) {
       bigPlay.style.opacity = playing ? '0' : '1'
       bigPlay.style.pointerEvents = playing ? 'none' : 'auto'
+    }
+    if (c.wave) {
+      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      c.wave.querySelectorAll('span').forEach((b) => {
+        if (playing && !reduce) {
+          b.style.animation = `sw-eq ${b.dataset.dur}s ease-in-out ${b.dataset.delay}s infinite`
+          b.style.opacity = '1'
+        } else {
+          b.style.animation = 'none'
+          b.style.transform = playing ? 'scaleY(0.6)' : 'scaleY(0.25)'
+          b.style.opacity = playing ? '1' : '0.6'
+        }
+      })
     }
   }
   const syncVol = () => {
