@@ -15,10 +15,13 @@ const STAR = 'polygon(50% 0%, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0% 
 const ARTICLE_SLUG = 'dans-en-zing-met-ons-mee'
 
 export default function AnnouncementPopup() {
-  const { openArticle } = useSite()
+  const { openArticle, navigate } = useSite()
   const [show, setShow] = useState(false)
+  // Kleine extra popup, enkel op mobiel: "Onderweg naar onze show?" → parkeerkaart
+  const [showParking, setShowParking] = useState(false)
   const burstRef = useRef(null)
-  useScrollLock(show)
+  const anyOpen = show || showParking
+  useScrollLock(anyOpen)
 
   // Gouden glinsters die van de randen van de kaart af spatten: een grote
   // burst bij het openen, daarna rustig om de paar seconden een kleinere.
@@ -60,11 +63,11 @@ export default function AnnouncementPopup() {
 
   // Achtergrondvideo's pauzeren zolang de popup openstaat (vlotter).
   useEffect(() => {
-    if (!show) return
+    if (!anyOpen) return
     const paused = [...document.querySelectorAll('video')].filter((v) => !v.paused)
     paused.forEach((v) => v.pause())
     return () => paused.forEach((v) => { const p = v.play?.(); if (p && p.catch) p.catch(() => {}) })
-  }, [show])
+  }, [anyOpen])
 
   // Alleen bij een echt sitebezoek dat binnenkomt op de Sinterklaas-pagina
   // (nieuw geladen / vernieuwd), meteen en zonder timer. Niet bij interne
@@ -72,24 +75,54 @@ export default function AnnouncementPopup() {
   useEffect(() => {
     if (landingHandled) return
     landingHandled = true
-    if (routeForPath(LANDING_PATH) === 'show') setShow(true)
+    if (routeForPath(LANDING_PATH) === 'show') {
+      setShow(true)
+      if (window.matchMedia?.('(max-width: 767px)').matches) setShowParking(true)
+    }
   }, [])
 
   const dismiss = () => {
     setShow(false)
   }
 
+  const dismissAll = () => { setShow(false); setShowParking(false) }
+
+  const goParking = (e) => {
+    e.preventDefault()
+    dismissAll()
+    navigate('parking')
+  }
+
   const go = (e) => {
     e.preventDefault()
-    dismiss()
+    dismissAll()
     openArticle(ARTICLE_SLUG, 'show')
   }
 
-  if (!show) return null
+  if (!anyOpen) return null
 
   return (
-    <div className="fixed inset-0 z-[95] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="De shows zijn begonnen">
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={dismiss} />
+    <div className="fixed inset-0 z-[95] flex flex-col items-center justify-center gap-3 overflow-y-auto p-4" role="dialog" aria-modal="true" aria-label="De shows zijn begonnen">
+      <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={dismissAll} />
+
+      {/* Parkeer-popup (klein, enkel mobiel) — staat boven de andere, zonder overlap */}
+      {showParking && (
+        <div className="relative flex w-full max-w-md items-center gap-3 rounded-2xl border border-show-gold/40 bg-show-reddeep py-3 pl-4 pr-10 text-show-cream shadow-2xl md:hidden">
+          <p className="flex-1 font-display text-lg leading-tight">Onderweg naar onze show?</p>
+          <a
+            href="/parkeren"
+            onClick={goParking}
+            className="shrink-0 whitespace-nowrap rounded-full bg-show-gold px-4 py-2 text-sm font-semibold text-show-bg transition-colors hover:bg-white"
+          >
+            Parkeerkaart
+          </a>
+          <button onClick={() => setShowParking(false)} aria-label="Parkeer-melding sluiten" className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-show-cream/60 hover:text-show-gold">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
+      {show && (
       <div className="relative w-full max-w-md">
         {/* glinsters die van de kaart af spatten */}
         <div ref={burstRef} className="pointer-events-none absolute inset-0 z-10" aria-hidden="true" />
@@ -115,6 +148,7 @@ export default function AnnouncementPopup() {
         </div>
       </div>
       </div>
+      )}
     </div>
   )
 }

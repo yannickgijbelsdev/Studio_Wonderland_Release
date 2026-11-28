@@ -42,7 +42,7 @@ const FAQ = [
   { q: 'Vanaf wanneer moet ik een ticket kopen als volwassene?', a: 'Vanaf 18 jaar betaal je een ticket voor een volwassene. Kinderen tot 12 jaar hebben recht op een snoepzakje na de voorstelling.' },
   { q: 'Wat moet ik doen als ik het ticket niet heb ontvangen of kwijt ben?', a: 'Je kan dan best de tickets nog eens opnieuw laten versturen. Dit doe je door op de knop te drukken die je begeleidt naar de support pagina van onze partner Flextickets.', link: 'https://events.flextickets.nl/Ticketing/lostticket', linkLabel: 'Ticket opnieuw versturen' },
   { q: 'Waarom betaal ik boekingskosten op mijn ticket?', a: 'We werken met een externe ticketverdeler flextickets. In de boekingskost zitten zowel de prijs van de handeling van de tickets als de kosten die de bank aanrekent voor het afrekenen van de tickets. Terwijl je bij de meeste ticketverdelers een bedrag betaalt per ticket werken we hier met één prijs per boeking. Je betaalt dus 2 euro boekingskost voor het bestellen van 1 ticket, maar evenveel als je bijvoorbeeld 10 tickets boekt. Het is dus aan te raden om in grote groep tickets te bestellen.' },
-  { q: 'Zijn er parkeermogelijkheden voorzien?', a: <>Parkeren kan op verschillende plaatsen rondom het Stadhuis van Genk. Voor meer informatie raadpleeg je de website van Stad Genk. <ParkeerLink /></> },
+  { q: 'Zijn er parkeermogelijkheden voorzien?', a: <>Parkeren kan op verschillende plaatsen rondom het Stadhuis van Genk. Op onze <ParkeerLink /> zie je alle parkings en de betaalzone, en plan je meteen je route.</> },
 ]
 
 const PHOTOS = [IMG.showNeon, IMG.showSpot, IMG.showGuitar, IMG.showCrowd, IMG.showAudience, IMG.showCurtain, IMG.showSeats, IMG.showTile]
@@ -102,7 +102,7 @@ function ParkeerLink() {
   const { navigate } = useSite()
   return (
     <a href="/parkeren" onClick={(e) => { e.preventDefault(); navigate('parking') }} data-cursor="hover" className="font-semibold text-show-gold underline underline-offset-4 hover:text-white">
-      Bekijk de parkeerkaart
+      parkeerkaart
     </a>
   )
 }
