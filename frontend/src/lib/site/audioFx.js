@@ -14,9 +14,7 @@ const FX = {
     barB: 'linear-gradient(to top,#C21827,#E11D2A 60%,#FF8A8A)',
     glint: '#FFF6DE',
     ring: 'bg-show-gold/40',
-    // Logo van De Grote Sinterklaasshow — wiegt mee op de maat
-    mascot: '<img src="/sinterklaas-show-logo.png" alt="" class="block h-full w-auto select-none" draggable="false" />',
-    mascotCls: 'h-11 sm:h-14',
+    mascot: null, // geen figuur/logo in de Sinterklaas-speler
     particles: ['note', 'note', 'pepernoot', 'pepernoot', 'star'],
     note: '#F2C24B',
   },
@@ -69,9 +67,13 @@ export function buildAudioCard(c, themeKey) {
   const stage = el('div', 'h-12 min-w-0 flex-1 sm:h-14')
   stage.setAttribute('aria-hidden', 'true')
 
-  const mascot = el('div', `shrink-0 origin-bottom ${fx.mascotCls}`, fx.mascot)
-  mascot.setAttribute('aria-hidden', 'true')
-  row1.append(playWrap, stage, mascot)
+  let mascot = null
+  if (fx.mascot) {
+    mascot = el('div', `shrink-0 origin-bottom ${fx.mascotCls}`, fx.mascot)
+    mascot.setAttribute('aria-hidden', 'true')
+  }
+  row1.append(playWrap, stage)
+  if (mascot) row1.append(mascot)
 
   // --- rij 2: tijd · tijdlijn · volume
   const row2 = el('div', 'relative z-10 mt-3 flex items-center gap-3')
@@ -97,7 +99,7 @@ export function buildAudioCard(c, themeKey) {
     if (playing) {
       // mascotte wiegt en springt op de tel
       const sway = Math.sin(t * Math.PI * 2 / (BEAT * 2)) * 9
-      mascot.style.transform = `translateY(${(-kick * 5).toFixed(2)}px) rotate(${sway.toFixed(2)}deg)`
+      if (mascot) mascot.style.transform = `translateY(${(-kick * 5).toFixed(2)}px) rotate(${sway.toFixed(2)}deg)`
       // ring pulseert op de tel
       ring.style.transform = `scale(${(1 + beatPhase * 0.55).toFixed(3)})`
       ring.style.opacity = String((0.75 * (1 - beatPhase)).toFixed(3))
@@ -108,7 +110,7 @@ export function buildAudioCard(c, themeKey) {
       }
       if (now - lastSpawn > 0.2 && Math.random() < 0.15) spawn(1)
     } else {
-      mascot.style.transform = ''
+      if (mascot) mascot.style.transform = ''
       ring.style.opacity = '0'
       gsap.ticker.remove(tick); tickerOn = false
     }
@@ -146,7 +148,7 @@ export function buildAudioCard(c, themeKey) {
       }
       // vertrekpunt: boven de equalizer of bij de mascotte
       const h = card.offsetHeight
-      const fromMascot = Math.random() < 0.3
+      const fromMascot = !!mascot && Math.random() < 0.3
       const x0 = fromMascot ? w - (mascot.offsetWidth / 2 + 16) : 64 + Math.random() * Math.max(40, w - 128)
       p.style.left = `${x0}px`
       p.style.top = `${h - 6}px`
