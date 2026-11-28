@@ -239,7 +239,7 @@ function MapSvg() {
   );
 }
 
-export default function SinterklaasParkingMap3D() {
+export default function SinterklaasParkingMap3D({ action = null }) {
   const [active, setActive] = useState(null);
   const tiltRef = useRef(null);
   const stageRef = useRef(null);
@@ -345,6 +345,8 @@ export default function SinterklaasParkingMap3D() {
   return (
     <section className="skm" aria-label="Parkeerkaart rond het Stadhuis van Genk">
       <style>{CSS}</style>
+      {/* Optionele actie (bv. 'Route plannen') bovenaan in hetzelfde vak als de kaart */}
+      {action && <div style={{ flexBasis: "100%", display: "flex", justifyContent: "center", position: "relative", zIndex: 3 }}>{action}</div>}
 
       <div className="skm-stage" ref={stageRef} onPointerMove={onMove} onPointerLeave={onLeave}>
         <div className="skm-tiltwrap" ref={tiltRef}>
