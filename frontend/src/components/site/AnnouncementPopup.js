@@ -2,12 +2,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import { gsap, useScrollLock } from '@/lib/site/anim'
-import { useSite } from './ctx'
+import { useSite, routeForPath } from './ctx'
+
+// Pad waarop de bezoeker de site binnenkwam (vastgelegd bij het laden).
+const LANDING_PATH = typeof window !== 'undefined' ? window.location.pathname : '/'
+let landingHandled = false
 
 const STAR = 'polygon(50% 0%, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0% 50%, 39% 39%)'
 
 // Aankondiging op de Sinterklaas-site: "De shows zijn begonnen" + link naar het
-// meezing-artikel. Wordt bij elk bezoek aan de Sinterklaas-pagina getoond.
+// meezing-artikel. Verschijnt meteen bij elk sitebezoek dat op de Sinterklaas-pagina binnenkomt.
 const ARTICLE_SLUG = 'dans-en-zing-met-ons-mee'
 
 export default function AnnouncementPopup() {
@@ -62,11 +66,13 @@ export default function AnnouncementPopup() {
     return () => paused.forEach((v) => { const p = v.play?.(); if (p && p.catch) p.catch(() => {}) })
   }, [show])
 
-  // Verschijnt elke keer dat de Sinterklaas-pagina geopend wordt, ook als je
-  // hem eerder hebt weggeklikt.
+  // Alleen bij een echt sitebezoek dat binnenkomt op de Sinterklaas-pagina
+  // (nieuw geladen / vernieuwd), meteen en zonder timer. Niet bij interne
+  // navigatie binnen de site.
   useEffect(() => {
-    const t = setTimeout(() => setShow(true), 2500)
-    return () => clearTimeout(t)
+    if (landingHandled) return
+    landingHandled = true
+    if (routeForPath(LANDING_PATH) === 'show') setShow(true)
   }, [])
 
   const dismiss = () => {
