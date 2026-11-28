@@ -7,9 +7,8 @@ import { useSite } from './ctx'
 const STAR = 'polygon(50% 0%, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0% 50%, 39% 39%)'
 
 // Aankondiging op de Sinterklaas-site: "De shows zijn begonnen" + link naar het
-// meezing-artikel. Eén keer per bezoek (sessie) getoond.
+// meezing-artikel. Wordt bij elk bezoek aan de Sinterklaas-pagina getoond.
 const ARTICLE_SLUG = 'dans-en-zing-met-ons-mee'
-const KEY = 'sw_popup_shows_begonnen'
 
 export default function AnnouncementPopup() {
   const { openArticle } = useSite()
@@ -63,17 +62,15 @@ export default function AnnouncementPopup() {
     return () => paused.forEach((v) => { const p = v.play?.(); if (p && p.catch) p.catch(() => {}) })
   }, [show])
 
+  // Verschijnt elke keer dat de Sinterklaas-pagina geopend wordt, ook als je
+  // hem eerder hebt weggeklikt.
   useEffect(() => {
-    let seen = false
-    try { seen = sessionStorage.getItem(KEY) === '1' } catch (e) { /* ignore */ }
-    if (seen) return
     const t = setTimeout(() => setShow(true), 2500)
     return () => clearTimeout(t)
   }, [])
 
   const dismiss = () => {
     setShow(false)
-    try { sessionStorage.setItem(KEY, '1') } catch (e) { /* ignore */ }
   }
 
   const go = (e) => {
