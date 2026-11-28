@@ -14,13 +14,9 @@ const FX = {
     barB: 'linear-gradient(to top,#C21827,#E11D2A 60%,#FF8A8A)',
     glint: '#FFF6DE',
     ring: 'bg-show-gold/40',
-    // Mijter van Sinterklaas: rood met gouden rand en kruis
-    mascot: `<svg viewBox="0 0 48 60" class="h-full w-full" aria-hidden="true">
-      <path d="M24 2 C34 10 41 22 41 34 L41 50 L7 50 L7 34 C7 22 14 10 24 2 Z" fill="#E11D2A" stroke="#F2C24B" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M24 2 C27 12 28 24 28 34 L28 50 L20 50 L20 34 C20 24 21 12 24 2 Z" fill="#F2C24B" opacity=".9"/>
-      <rect x="21.5" y="18" width="5" height="16" rx="1.2" fill="#FFF3C4"/><rect x="17" y="22.5" width="14" height="5" rx="1.2" fill="#FFF3C4"/>
-      <rect x="5" y="48" width="38" height="9" rx="3" fill="#F2C24B"/>
-    </svg>`,
+    // Logo van De Grote Sinterklaasshow — wiegt mee op de maat
+    mascot: '<img src="/sinterklaas-show-logo.png" alt="" class="block h-full w-auto select-none" draggable="false" />',
+    mascotCls: 'h-11 sm:h-14',
     particles: ['note', 'note', 'pepernoot', 'pepernoot', 'star'],
     note: '#F2C24B',
   },
@@ -30,6 +26,7 @@ const FX = {
     barB: 'linear-gradient(to top,#8E1B1B,#C0392B 60%,#FF9C8F)',
     glint: '#FFF6DE',
     ring: 'bg-xmas-gold/40',
+    mascotCls: 'h-11 w-9 sm:h-12 sm:w-10',
     mascot: `<svg viewBox="0 0 48 48" class="h-full w-full" aria-hidden="true">
       <path d="M24 3 L29.5 17.5 L45 18.5 L33 28.5 L37 44 L24 35.5 L11 44 L15 28.5 L3 18.5 L18.5 17.5 Z" fill="#EBC474" stroke="#FFF6DE" stroke-width="2" stroke-linejoin="round"/>
     </svg>`,
@@ -72,7 +69,8 @@ export function buildAudioCard(c, themeKey) {
   const stage = el('div', 'h-12 min-w-0 flex-1 sm:h-14')
   stage.setAttribute('aria-hidden', 'true')
 
-  const mascot = el('div', 'h-11 w-9 shrink-0 origin-bottom sm:h-12 sm:w-10', fx.mascot)
+  const mascot = el('div', `shrink-0 origin-bottom ${fx.mascotCls}`, fx.mascot)
+  mascot.setAttribute('aria-hidden', 'true')
   row1.append(playWrap, stage, mascot)
 
   // --- rij 2: tijd · tijdlijn · volume
@@ -149,7 +147,7 @@ export function buildAudioCard(c, themeKey) {
       // vertrekpunt: boven de equalizer of bij de mascotte
       const h = card.offsetHeight
       const fromMascot = Math.random() < 0.3
-      const x0 = fromMascot ? w - 40 : 64 + Math.random() * Math.max(40, w - 128)
+      const x0 = fromMascot ? w - (mascot.offsetWidth / 2 + 16) : 64 + Math.random() * Math.max(40, w - 128)
       p.style.left = `${x0}px`
       p.style.top = `${h - 6}px`
       particles.appendChild(p)
