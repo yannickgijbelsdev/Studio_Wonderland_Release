@@ -41,7 +41,6 @@ const SECTION_LINKS = {
     { label: 'Verhaal', a: 'verhaal' },
     { label: 'Veelgestelde Vragen', a: 'faq' },
     { label: "Foto's", a: 'fotos' },
-    { label: 'Parkeren', r: 'parking' },
   ],
   xmas: [
     { label: 'Verhaal', a: 'verhaal' },
@@ -129,6 +128,90 @@ function ApplausmeterButton({ variant = 'desktop', dividerClass = '', onNavigate
   )
 }
 
+// Menuknop "Parkeren": een stoomboot die op de golfjes deint en af en toe
+// rookpluimpjes uit de schoorsteen blaast — in de stijl van de Applausmeter-knop.
+function ParkerenButton({ variant = 'desktop', dividerClass = '', onNavigate }) {
+  const fxRef = useRef(null)
+  const boatRef = useRef(null)
+  const waveRef = useRef(null)
+  const chimneyRef = useRef(null)
+
+  useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    const tweens = []
+    if (boatRef.current) {
+      tweens.push(gsap.fromTo(boatRef.current, { rotation: -5 }, { rotation: 5, svgOrigin: '16 18', duration: 1.3, ease: 'sine.inOut', repeat: -1, yoyo: true }))
+      tweens.push(gsap.fromTo(boatRef.current, { y: 0 }, { y: -1.2, duration: 0.9, ease: 'sine.inOut', repeat: -1, yoyo: true }))
+    }
+    if (waveRef.current) tweens.push(gsap.fromTo(waveRef.current, { x: 0 }, { x: -10, duration: 1.4, ease: 'none', repeat: -1 }))
+
+    let alive = true
+    let timer
+    const puff = () => {
+      const layer = fxRef.current, ch = chimneyRef.current
+      if (!layer || !ch) return
+      const lr = layer.getBoundingClientRect(), cr = ch.getBoundingClientRect()
+      const x0 = cr.left - lr.left + cr.width / 2
+      const y0 = cr.top - lr.top
+      const n = 2 + Math.floor(Math.random() * 2)
+      for (let i = 0; i < n; i++) {
+        const s = document.createElement('div')
+        const sz = 5 + Math.random() * 6
+        Object.assign(s.style, {
+          position: 'absolute', left: `${x0 - sz / 2}px`, top: `${y0 - sz / 2}px`, width: `${sz}px`, height: `${sz}px`,
+          borderRadius: '50%', background: 'rgba(240,236,230,0.75)', willChange: 'transform,opacity',
+        })
+        layer.appendChild(s)
+        gsap.fromTo(s, { x: 0, y: 0, opacity: 0.85, scale: 0.4 }, {
+          x: -8 - Math.random() * 14, y: -16 - Math.random() * 14, opacity: 0, scale: 1.6 + Math.random() * 0.8,
+          duration: 1.3 + Math.random() * 0.6, delay: i * 0.22, ease: 'power1.out', onComplete: () => s.remove(),
+        })
+      }
+    }
+    const loop = () => {
+      if (!alive) return
+      puff()
+      timer = setTimeout(loop, 1800 + Math.random() * 1600)
+    }
+    timer = setTimeout(loop, 900)
+    return () => { alive = false; clearTimeout(timer); tweens.forEach((t) => t.kill()) }
+  }, [])
+
+  const boat = (cls) => (
+    <svg viewBox="0 0 32 24" className={cls} aria-hidden="true">
+      <g ref={waveRef}>
+        <path d="M-2 21.5 q2.5 -1.8 5 0 t5 0 t5 0 t5 0 t5 0 t5 0 t5 0 t5 0" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" opacity=".55" />
+      </g>
+      <g ref={boatRef}>
+        <rect ref={chimneyRef} x="17" y="2.5" width="4" height="7.5" rx=".7" fill="#E11D2A" />
+        <rect x="17" y="4.6" width="4" height="1.6" fill="#FFF3C4" />
+        <rect x="8" y="9" width="16" height="5.2" rx="1.2" fill="#FCE9D0" />
+        <circle cx="11.5" cy="11.6" r="1.1" fill="#5c0810" />
+        <circle cx="15.5" cy="11.6" r="1.1" fill="#5c0810" />
+        <circle cx="19.5" cy="11.6" r="1.1" fill="#5c0810" />
+        <path d="M2.5 14 H29.5 L26.5 19.6 Q16 21.2 5.5 19.6 Z" fill="currentColor" />
+        <path d="M5 16.4 H27" stroke="#E11D2A" strokeWidth="1.1" />
+      </g>
+    </svg>
+  )
+
+  const isMobile = variant === 'mobile'
+  return (
+    <div className={`relative ${isMobile ? 'w-full' : ''}`}>
+      <div ref={fxRef} className="pointer-events-none absolute inset-0 z-10 overflow-visible" />
+      {isMobile ? (
+        <button onClick={onNavigate} className={`flex w-full items-center gap-3 border-b ${dividerClass} py-5 text-left font-display text-3xl text-show-gold`}>
+          {boat('h-8 w-10')} Parkeren
+        </button>
+      ) : (
+        <button onClick={onNavigate} data-cursor="hover" className="relative inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-show-gold/35 bg-[#5c0810] px-3.5 py-1.5 text-sm font-semibold text-show-gold shadow-[inset_0_1px_6px_rgba(0,0,0,0.4)] transition-colors hover:border-show-gold hover:bg-show-gold hover:text-show-bg">
+          {boat('h-5 w-6 -my-1')} Parkeren
+        </button>
+      )}
+    </div>
+  )
+}
+
 function WorldNav({ route }) {
   const { navigate } = useSite()
   const [scrolled, setScrolled] = useState(false)
@@ -146,6 +229,7 @@ function WorldNav({ route }) {
   const go = (a) => { setOpen(false); navigate(route, a) }
   const goLink = (l) => { setOpen(false); if (l.r) navigate(l.r); else navigate(route, l.a) }
   const goApplaus = () => { setOpen(false); navigate('applausmeter') }
+  const goParking = () => { setOpen(false); navigate('parking') }
   const home = () => { setOpen(false); navigate('home') }
   const toTop = () => { setOpen(false); navigate(route) }
 
@@ -161,7 +245,7 @@ function WorldNav({ route }) {
             )}
           </button>
 
-          <nav className="hidden items-center gap-6 lg:flex">
+          <nav className="hidden items-center gap-4 lg:flex xl:gap-6">
             {links.map((l) => (
               <button
                 key={l.a || l.r}
@@ -172,9 +256,10 @@ function WorldNav({ route }) {
                 {l.label}
               </button>
             ))}
+            {route === 'show' && <ParkerenButton onNavigate={goParking} />}
             {route === 'show' && <ApplausmeterButton onNavigate={goApplaus} />}
-            <span className={`h-4 w-px ${w.divider} border-l`} />
-            <button onClick={home} data-cursor="hover" className={`inline-flex items-center gap-1 whitespace-nowrap text-sm font-medium ${w.text} ${w.textHover}`}>
+            <span className={`hidden h-4 w-px xl:block ${w.divider} border-l`} />
+            <button onClick={home} data-cursor="hover" className={`hidden items-center gap-1 whitespace-nowrap text-sm font-medium xl:inline-flex ${w.text} ${w.textHover}`}>
               Studio Wonderland <ArrowUpRight className="h-3.5 w-3.5" />
             </button>
             {w.ticketUrl ? (
@@ -212,6 +297,7 @@ function WorldNav({ route }) {
               {l.label}
             </button>
           ))}
+          {route === 'show' && <ParkerenButton variant="mobile" dividerClass={w.divider} onNavigate={goParking} />}
           {route === 'show' && <ApplausmeterButton variant="mobile" dividerClass={w.divider} onNavigate={goApplaus} />}
           {w.ticketUrl ? (
             <a href={w.ticketUrl} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)} className={`mt-8 inline-flex items-center justify-center gap-2 rounded-full py-4 text-center font-semibold ${w.cta}`}>

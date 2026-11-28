@@ -31,7 +31,7 @@ function Socials({ className = '', ring = '' }) {
 
 export default function Footer() {
   const { route, articleOrigin = 'show', navigate } = useSite()
-  const world = route === 'article' ? articleOrigin : route
+  const world = route === 'article' ? articleOrigin : route === 'parking' ? 'show' : route
 
   // ---- De Grote Sinterklaasshow ----
   if (world === 'show') {
@@ -50,6 +50,7 @@ export default function Footer() {
               <li><button onClick={() => navigate('show', 'verhaal')} data-cursor="hover" className="hover:text-show-gold">Het verhaal</button></li>
               <li><button onClick={() => navigate('show', 'faq')} data-cursor="hover" className="hover:text-show-gold">Veelgestelde vragen</button></li>
               <li><button onClick={() => navigate('show', 'fotos')} data-cursor="hover" className="hover:text-show-gold">Foto's</button></li>
+              <li><button onClick={() => navigate('parking')} data-cursor="hover" className="hover:text-show-gold">Parkeren</button></li>
             </ul>
           </div>
           <div>
