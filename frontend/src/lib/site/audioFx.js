@@ -1,5 +1,4 @@
-// Feestelijke audiokaart voor de eigen audiospeler: een brede gouden equalizer
-// die organisch op een beat danst, een mijter (Sint) / ster (Kerst) die meewiegt,
+// Feestelijke audiokaart voor de eigen audiospeler: een mijter (Sint) / ster (Kerst) die meewiegt,
 // een pulserende ring rond de afspeelknop en muzieknootjes, pepernoten en
 // sterretjes die uit de speler opborrelen.
 //
@@ -40,7 +39,6 @@ const FX = {
 }
 
 const STAR = 'polygon(50% 0%, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0% 50%, 39% 39%)'
-const N_BARS = 22
 
 const el = (tag, cls, html) => {
   const n = document.createElement(tag)
@@ -58,38 +56,27 @@ export function buildAudioCard(c, themeKey) {
   const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
   const card = el('div', `relative rounded-3xl px-4 pb-3 pt-4 sm:px-5 ${fx.card}`)
-  const particles = el('div', 'pointer-events-none absolute inset-0 z-10 overflow-visible')
+  // deeltjes blijven altijd binnen de kaart (overflow-hidden + zelfde afronding)
+  const particles = el('div', 'pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-3xl')
   particles.setAttribute('aria-hidden', 'true')
 
   // --- rij 1: afspeelknop met ring · equalizer · mascotte
-  const row1 = el('div', 'flex items-center gap-3 sm:gap-4')
+  const row1 = el('div', 'relative z-10 flex items-center gap-3 sm:gap-4')
   const playWrap = el('div', 'relative shrink-0')
   const ring = el('span', `pointer-events-none absolute inset-0 rounded-full ${fx.ring}`)
   ring.style.opacity = '0'
   c.play.className = c.play.className.replace('h-10 w-10', 'h-12 w-12 sm:h-14 sm:w-14') + ' relative shadow-[0_6px_20px_rgba(0,0,0,0.35)]'
   playWrap.append(ring, c.play)
 
-  const eq = el('div', 'relative flex h-12 min-w-0 flex-1 items-end justify-between gap-[3px] sm:h-14')
-  eq.setAttribute('aria-hidden', 'true')
-  const bars = []
-  for (let i = 0; i < N_BARS; i++) {
-    const b = el('span', 'relative block h-full flex-1 origin-bottom rounded-t-full rounded-b-[2px]')
-    b.style.background = i % 4 === 3 ? fx.barB : fx.barA
-    b.style.transform = 'scaleY(0.12)'
-    b.style.willChange = 'transform'
-    const cap = el('span', 'absolute inset-x-0 top-0 block h-[3px] rounded-full')
-    cap.style.background = fx.glint
-    cap.style.opacity = '0.85'
-    b.appendChild(cap)
-    eq.appendChild(b)
-    bars.push(b)
-  }
+  // middenstuk: een klein 'podium' waar de deeltjes door opborrelen
+  const stage = el('div', 'h-12 min-w-0 flex-1 sm:h-14')
+  stage.setAttribute('aria-hidden', 'true')
 
   const mascot = el('div', 'h-11 w-9 shrink-0 origin-bottom sm:h-12 sm:w-10', fx.mascot)
-  row1.append(playWrap, eq, mascot)
+  row1.append(playWrap, stage, mascot)
 
   // --- rij 2: tijd · tijdlijn · volume
-  const row2 = el('div', 'mt-3 flex items-center gap-3')
+  const row2 = el('div', 'relative z-10 mt-3 flex items-center gap-3')
   row2.append(c.time, c.track, c.vol)
 
   card.append(particles, row1, row2)
@@ -99,7 +86,6 @@ export function buildAudioCard(c, themeKey) {
   let tickerOn = false
   let t0 = 0
   let lastSpawn = 0
-  const levels = new Array(N_BARS).fill(0.12)
   const BEAT = 0.5 // 120 bpm
   let lastBeat = -1
 
@@ -109,21 +95,6 @@ export function buildAudioCard(c, themeKey) {
     const beatPhase = (t % BEAT) / BEAT
     const kick = Math.pow(1 - beatPhase, 3) // korte piek op elke tel
     const beatIdx = Math.floor(t / BEAT)
-
-    for (let i = 0; i < N_BARS; i++) {
-      const x = i / (N_BARS - 1)
-      // laag (links) reageert sterk op de kick, hoog (rechts) is drukker/sneller
-      const lowWeight = 1 - x
-      const wobble = 0.5 + 0.5 * Math.sin(t * (3.1 + x * 7.3) + i * 1.7) * Math.sin(t * (1.3 + x * 2.1) + i * 0.6)
-      let target = playing
-        ? 0.18 + wobble * (0.45 + 0.25 * x) + kick * (0.55 * lowWeight + 0.15)
-        : 0.12
-      target = Math.min(1, Math.max(0.08, target))
-      // snel omhoog, rustig omlaag (zoals een echte VU-meter)
-      const k = target > levels[i] ? 0.45 : 0.12
-      levels[i] += (target - levels[i]) * k
-      bars[i].style.transform = `scaleY(${levels[i].toFixed(3)})`
-    }
 
     if (playing) {
       // mascotte wiegt en springt op de tel
@@ -135,13 +106,13 @@ export function buildAudioCard(c, themeKey) {
       // deeltjes op de tel (en af en toe tussendoor)
       if (beatIdx !== lastBeat) {
         lastBeat = beatIdx
-        spawn(beatIdx % 2 === 0 ? 2 : 1)
+        spawn(beatIdx % 2 === 0 ? 3 : 2)
       }
-      if (now - lastSpawn > 0.33 && Math.random() < 0.08) spawn(1)
+      if (now - lastSpawn > 0.2 && Math.random() < 0.15) spawn(1)
     } else {
       mascot.style.transform = ''
       ring.style.opacity = '0'
-      if (levels.every((l) => l < 0.13)) { gsap.ticker.remove(tick); tickerOn = false }
+      gsap.ticker.remove(tick); tickerOn = false
     }
   }
 
@@ -150,16 +121,16 @@ export function buildAudioCard(c, themeKey) {
     lastSpawn = performance.now() / 1000
     const w = card.offsetWidth
     for (let k = 0; k < n; k++) {
-      if (particles.childElementCount > 24) return
+      if (particles.childElementCount > 34) return
       const kind = fx.particles[Math.floor(Math.random() * fx.particles.length)]
       let p
       if (kind === 'note') {
         p = el('span', 'absolute select-none font-bold leading-none', Math.random() < 0.5 ? '♪' : '♫')
         p.style.color = fx.note
-        p.style.fontSize = `${16 + Math.random() * 12}px`
+        p.style.fontSize = `${20 + Math.random() * 14}px`
         p.style.textShadow = '0 2px 6px rgba(0,0,0,0.35)'
       } else if (kind === 'pepernoot') {
-        const s = 9 + Math.random() * 6
+        const s = 12 + Math.random() * 7
         p = el('span', 'absolute block rounded-full')
         Object.assign(p.style, {
           width: `${s}px`, height: `${s * 0.88}px`,
@@ -167,38 +138,35 @@ export function buildAudioCard(c, themeKey) {
           boxShadow: '0 2px 4px rgba(0,0,0,0.35)',
         })
       } else if (kind === 'snow') {
-        const s = 6 + Math.random() * 5
+        const s = 8 + Math.random() * 6
         p = el('span', 'absolute block rounded-full bg-white')
         Object.assign(p.style, { width: `${s}px`, height: `${s}px`, opacity: '0.9' })
       } else {
-        const s = 8 + Math.random() * 8
+        const s = 11 + Math.random() * 9
         p = el('span', 'absolute block')
         Object.assign(p.style, { width: `${s}px`, height: `${s}px`, clipPath: STAR, background: 'linear-gradient(135deg,#FFF6DE,#F2C24B)' })
       }
       // vertrekpunt: boven de equalizer of bij de mascotte
+      const h = card.offsetHeight
       const fromMascot = Math.random() < 0.3
-      const x0 = fromMascot ? w - 34 : 70 + Math.random() * Math.max(40, w - 140)
+      const x0 = fromMascot ? w - 40 : 64 + Math.random() * Math.max(40, w - 128)
       p.style.left = `${x0}px`
-      p.style.top = '22px'
+      p.style.top = `${h - 6}px`
       particles.appendChild(p)
-      const dx = (Math.random() - 0.5) * 70
-      const dy = -(55 + Math.random() * 75)
+      const dx = (Math.random() - 0.5) * 60
+      const dy = -(h * (0.6 + Math.random() * 0.35))
       gsap.fromTo(p, { x: 0, y: 0, scale: 0.3, opacity: 0, rotation: (Math.random() - 0.5) * 40 }, {
         x: dx, y: dy, scale: 1, rotation: (Math.random() - 0.5) * 120,
         opacity: 1, duration: 1.5 + Math.random() * 0.8, ease: 'power2.out',
         onComplete: () => p.remove(),
       })
-      gsap.to(p, { opacity: 0, duration: 0.6, delay: 0.9 + Math.random() * 0.5, ease: 'power1.in' })
+      gsap.to(p, { opacity: 0, duration: 0.5, delay: 0.8 + Math.random() * 0.4, ease: 'power1.in' })
     }
   }
 
   const setPlaying = (on) => {
     playing = on
-    if (reduce) {
-      // rustige, stilstaande weergave
-      bars.forEach((b, i) => { b.style.transform = `scaleY(${on ? (0.3 + 0.4 * Math.abs(Math.sin(i))).toFixed(2) : 0.12})` })
-      return
-    }
+    if (reduce) return
     if (on && !t0) t0 = performance.now() / 1000
     if (!tickerOn) { gsap.ticker.add(tick); tickerOn = true }
   }
