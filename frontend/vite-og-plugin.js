@@ -258,7 +258,8 @@ export default function articleOgPlugin() {
           const src = ARTICLE_SOURCES[i]
           for (const item of lists[i]) {
             const slug = item.slug || item.id
-            if (!slug) continue
+            // Slug komt uit het CMS en wordt een map in /build: geen paden of '..' toelaten.
+            if (!slug || /[\\/]|\.\./.test(String(slug))) continue
             // Fetch the full article to get an accurate description (body).
             const full = (await fetchArticle(slug)) || item
             const url = SITE_ORIGIN + src.prefix + slug
