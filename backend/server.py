@@ -11,12 +11,14 @@ Mirrors the previous Next.js route handlers:
 Designed for a /frontend (React SPA) + /backend (FastAPI) VPS deployment, served
 behind nginx which proxies /api -> this service.
 """
+import hmac
 import os
 import uuid
 from datetime import datetime, timezone
+from urllib.parse import quote
 
 import httpx
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -24,6 +26,9 @@ from motor.motor_asyncio import AsyncIOMotorClient
 MONGO_URL = os.environ.get("MONGO_URL", "mongodb://localhost:27017")
 DB_NAME = os.environ.get("DB_NAME", "studio_wonderland")
 CORS_ORIGINS = os.environ.get("CORS_ORIGINS", "*")
+# Token voor de beheer-endpoints (producties wijzigen, contactberichten lezen).
+# Niet ingesteld = die endpoints zijn uitgeschakeld (403).
+ADMIN_API_TOKEN = os.environ.get("ADMIN_API_TOKEN", "")
 NEWS_BASE = "https://clr.koodh.com/api/news"
 
 app = FastAPI(title="Studio Wonderland API")
@@ -31,7 +36,8 @@ app = FastAPI(title="Studio Wonderland API")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[o.strip() for o in CORS_ORIGINS.split(",")] if CORS_ORIGINS != "*" else ["*"],
-    allow_credentials=True,
+    # Geen cookies nodig; met een wildcard-origin nooit credentials toestaan.
+    allow_credentials=CORS_ORIGINS != "*",
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -81,6 +87,21 @@ async def seed_productions(db):
             await db.productions.insert_one(docs[0]) if len(docs) == 1 else await db.productions.insert_many(docs)
 
 
+def require_admin(request: Request):
+    """Beheer-endpoints: alleen met `Authorization: Bearer <ADMIN_API_TOKEN>`."""
+    auth = request.headers.get("authorization", "")
+    if not ADMIN_API_TOKEN or not hmac.compare_digest(auth.encode(), f"Bearer {ADMIN_API_TOKEN}".encode()):
+        raise HTTPException(status_code=403, detail="Niet toegestaan")
+
+
+def cms_segment(value):
+    """Eén padsegment voor de CMS-URL: url-encoded, zonder '.'/'..' (geen pad-manipulatie)."""
+    value = str(value or "")
+    if not value or value in (".", "..") or len(value) > 200:
+        return None
+    return quote(value, safe="")
+
+
 def strip_id(doc):
     doc.pop("_id", None)
     return doc
@@ -96,7 +117,10 @@ async def root():
 # --- News proxy (independent of MongoDB) ------------------------------------
 @app.get("/api/news")
 async def news_list(site: str = "sinterklaas-genk", category: str = "homepagina"):
-    url = f"{NEWS_BASE}/{site}/{category}"
+    site_seg, category_seg = cms_segment(site), cms_segment(category)
+    if not site_seg or not category_seg:
+        return JSONResponse({"items": [], "count": 0})
+    url = f"{NEWS_BASE}/{site_seg}/{category_seg}"
     try:
         async with httpx.AsyncClient(timeout=15) as c:
             r = await c.get(url, headers={"Accept": "application/json"})
@@ -109,7 +133,10 @@ async def news_list(site: str = "sinterklaas-genk", category: str = "homepagina"
 
 @app.get("/api/news/{article_id}")
 async def news_article(article_id: str):
-    url = f"{NEWS_BASE}/articles/{article_id}"
+    article_seg = cms_segment(article_id)
+    if not article_seg:
+        return JSONResponse({"error": "Artikel niet gevonden"}, status_code=404)
+    url = f"{NEWS_BASE}/articles/{article_seg}"
     try:
         async with httpx.AsyncClient(timeout=15) as c:
             r = await c.get(url, headers={"Accept": "application/json"})
@@ -129,7 +156,7 @@ async def productions_list():
     return [strip_id(i) for i in items]
 
 
-@app.post("/api/productions")
+@app.post("/api/productions", dependencies=[Depends(require_admin)])
 async def productions_create(request: Request):
     db = get_db()
     b = await request.json()
@@ -147,7 +174,7 @@ async def productions_create(request: Request):
     return strip_id(dict(obj))
 
 
-@app.put("/api/productions/{item_id}")
+@app.put("/api/productions/{item_id}", dependencies=[Depends(require_admin)])
 async def productions_update(item_id: str, request: Request):
     db = get_db()
     b = await request.json()
@@ -162,7 +189,7 @@ async def productions_update(item_id: str, request: Request):
     return strip_id(doc)
 
 
-@app.delete("/api/productions/{item_id}")
+@app.delete("/api/productions/{item_id}", dependencies=[Depends(require_admin)])
 async def productions_delete(item_id: str):
     db = get_db()
     await db.productions.delete_one({"id": item_id})
@@ -174,8 +201,13 @@ async def productions_delete(item_id: str):
 async def contact_create(request: Request):
     db = get_db()
     b = await request.json()
-    if not b.get("name") or not b.get("email") or not b.get("message"):
+    if not isinstance(b, dict) or not b.get("name") or not b.get("email") or not b.get("message"):
         return JSONResponse({"error": "name, email en message zijn verplicht"}, status_code=400)
+    limits = {"name": 200, "email": 320, "subject": 300, "message": 5000}
+    for k, n in limits.items():
+        v = b.get(k)
+        if v is not None and (not isinstance(v, str) or len(v) > n):
+            return JSONResponse({"error": f"{k} is ongeldig of te lang"}, status_code=400)
     obj = {
         "id": str(uuid.uuid4()),
         "name": b["name"],
@@ -188,7 +220,7 @@ async def contact_create(request: Request):
     return strip_id(dict(obj))
 
 
-@app.get("/api/contact")
+@app.get("/api/contact", dependencies=[Depends(require_admin)])
 async def contact_list():
     db = get_db()
     items = await db.messages.find({}).sort([("created_at", -1)]).to_list(500)
